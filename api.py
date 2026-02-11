@@ -4,7 +4,7 @@ import traceback
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from pydantic import BaseModel
 from pypdf import PdfReader
-from typing import Optional, List, Any
+from typing import Optional, List
 from app.graph import app as langgraph_pipeline
 from app.state import DocState
 
@@ -30,6 +30,12 @@ async def process_document(file: UploadFile = File(...)):
         pdf_reader = PdfReader(io.BytesIO(content))
         raw_text = "\n".join([page.extract_text()
                              for page in pdf_reader.pages if page.extract_text()])
+        
+        if not raw_text or len(raw_text.strip()) < 10:
+            raise HTTPException(
+                status_code=400,
+                detail="Could not extract sufficient text from document. Please ensure the file is a valid text-based PDF."
+            )
 
         # 2. State Initialization
         initial_state = DocState(

@@ -6,6 +6,7 @@ langchain-core
 langchain-text-splitters
 langchain-aws
 langchain-groq
+langchain-ollama
 # AWS + data + utilities
 boto3
 pandas
@@ -25,6 +26,10 @@ pytest
 pypdf
 # OCR (Python wrapper) – requires system tesseract installed
 pytesseract
+
+# Frontend
+streamlit
+requests
 
 # If you truly need it (not required for OCR):
 # tesseract
