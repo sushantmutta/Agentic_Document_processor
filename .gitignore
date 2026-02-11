@@ -1,0 +1,27 @@
+# --- Environment & Keys ---
+.env
+*.env
+.venv/
+env/
+venv/
+ENV/
+
+# --- Python Artifacts ---
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Project Specifics ---
+# Ignore generated reports, but keep the folder structure if you use an empty .gitkeep
+reports/*.json
+reports/*.csv
+
+# --- Operating System ---
+.DS_Store
+Thumbs.db
+
+# --- Logs & Performance ---
+*.log
+.langsmith/
