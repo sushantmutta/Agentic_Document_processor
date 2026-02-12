@@ -30,6 +30,6 @@ pytesseract
 # Frontend
 streamlit
 requests
-
+flowise
 # If you truly need it (not required for OCR):
 # tesseract

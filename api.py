@@ -1,70 +1,42 @@
 import io
 import time
 import traceback
+import os
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from pydantic import BaseModel
 from pypdf import PdfReader
-from typing import Optional, List
 from app.graph import app as langgraph_pipeline
 from app.state import DocState
 
-api = FastAPI(title="Agentic Document Processor")
+# Disable LangSmith tracing if no key is present to prevent 401 errors
+if not os.getenv("LANGCHAIN_API_KEY"):
+    os.environ["LANGCHAIN_TRACING_V2"] = "false"
+
+api = FastAPI(title="Groq-Agentic Processor")
 
 
-class ProcessResponse(BaseModel):
-    doc_type: Optional[str] = "unknown"
-    validated_data: Optional[dict] = {}
-    redacted_text: Optional[str] = ""
-    latency_ms: float
-    trace: List[dict]
-    errors: List[str]
-
-
-@api.post("/process", response_model=ProcessResponse)
+@api.post("/process")
 async def process_document(file: UploadFile = File(...)):
     start_time = time.time()
-
     try:
-        # 1. PDF Parsing
         content = await file.read()
         pdf_reader = PdfReader(io.BytesIO(content))
-        raw_text = "\n".join([page.extract_text()
-                             for page in pdf_reader.pages if page.extract_text()])
-        
-        if not raw_text or len(raw_text.strip()) < 10:
-            raise HTTPException(
-                status_code=400,
-                detail="Could not extract sufficient text from document. Please ensure the file is a valid text-based PDF."
-            )
+        raw_text = "\n".join([p.extract_text()
+                             for p in pdf_reader.pages if p.extract_text()])
 
-        # 2. State Initialization
+        if not raw_text.strip():
+            raise ValueError("No extractable text found in PDF.")
+
         initial_state = DocState(
-            raw_text=raw_text,
-            file_path=file.filename,
-            doc_type=None,
-            extracted_data={},
-            validated_data={},
-            redacted_text="",
-            errors=[],
-            trace_log=[],
-            repair_attempts=0
+            raw_text=raw_text, file_path=file.filename, doc_type=None,
+            extracted_data={}, validated_data={}, redacted_text="",
+            errors=[], trace_log=[], repair_attempts=0
         )
 
-        # 3. Graph Invocation
         final_state = langgraph_pipeline.invoke(initial_state)
+        latency = round((time.time() - start_time) * 1000, 2)
 
-        latency_ms = (time.time() - start_time) * 1000
-
-        # 4. Return Final State
-        return {
-            "doc_type": final_state.get("doc_type"),
-            "validated_data": final_state.get("validated_data"),
-            "redacted_text": final_state.get("redacted_text"),
-            "latency_ms": round(latency_ms, 2),
-            "trace": final_state.get("trace_log"),
-            "errors": final_state.get("errors")
-        }
-
+        # Explicitly map trace_log to trace for the frontend
+        return {**final_state, "trace": final_state.get("trace_log"), "latency_ms": latency}
     except Exception as e:
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=str(e))

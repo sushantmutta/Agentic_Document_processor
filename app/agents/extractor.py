@@ -45,7 +45,7 @@ EXAMPLE OUTPUT:
   "total_amount": 8028.26,
   "date": "2024-01-15"
 }""",
-    
+
     "id_card": """You are a specialized ID card data extraction system.
 
 TASK: Extract personal information from the ID card with perfect accuracy.

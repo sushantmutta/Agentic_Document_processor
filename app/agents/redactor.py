@@ -15,7 +15,8 @@ def redact_pii(state: DocState) -> DocState:
     patterns = {
         "EMAIL": r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b",
         "IBAN": r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b",
-        "PHONE": r"\b(?:\+?\d{1,3}[- ]?)?\ (?:\d{3}\)?[- ]?\d{3}[- ]?\d{4}\b",
+        # FIXED: Removed the stray space and unclosed group (?:
+        "PHONE": r"\b(?:\+?\d{1,3}[- ]?)?\(?\d{3}\)?[- ]?\d{3}[- ]?\d{4}\b",
         "ID_NUMBER": r"\b[A-Z0-9]{6,12}\b",
         "DATE": r"\b\d{2}[./-]\d{2}[./-]\d{4}\b"
     }
